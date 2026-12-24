@@ -2,10 +2,11 @@
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 COPY pom.xml .
-# 先下载依赖，利用 Docker 缓存层
-RUN mvn -q dependency:go-offline -DskipTests
+COPY settings.xml .
+# 先下载依赖，利用 Docker 缓存层（用阿里云镜像，国内直连 Maven Central 经常超时）
+RUN mvn -s settings.xml -q dependency:go-offline -DskipTests
 COPY src ./src
-RUN mvn -q package -DskipTests
+RUN mvn -s settings.xml -q package -DskipTests
 
 # 运行阶段（只留 JRE，镜像更小）
 FROM eclipse-temurin:17-jre
