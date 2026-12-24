@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>实验室设备预约系统 - API 说明</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.7}code{background:#f0f0f0;padding:2px 6px;border-radius:4px}</style>
+</head>
+<body>
+<h1>高校实验室设备预约 + 耗材领用系统</h1>
+<p>这是一个纯后端项目，没有前端页面。请用 curl / Postman / Apifox 调用接口，完整说明见项目根目录 <code>README.md</code>。</p>
+<h2>快速开始</h2>
+<ol>
+<li>注册：<code>POST /api/auth/register</code></li>
+<li>登录：<code>POST /api/auth/login</code>，拿到 token</li>
+<li>请求头带上 <code>Authorization: Bearer &lt;token&gt;</code></li>
+<li>查设备：<code>GET /api/equipment</code>，预约：<code>POST /api/reservations</code></li>
+</ol>
+<h2>健康检查</h2>
+<p><code>GET /api/health</code> 返回 <code>{"code":200,"message":"ok","data":{"status":"UP"}}</code> 即服务已启动。</p>
+</body>
+</html>

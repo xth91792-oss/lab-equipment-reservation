@@ -1,0 +1,68 @@
+# 高校实验室设备预约 + 耗材领用系统
+# 所有敏感值用环境变量注入，仓库里不放真实密码
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: lab-equipment-reservation
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/lab_reservation?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+# MyBatis-Plus
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.lab.reservation.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# JWT：生产环境务必用环境变量覆盖，长度不少于 32 字符
+jwt:
+  secret: ${JWT_SECRET:lab-reservation-dev-secret-key-change-me-in-production-32chars}
+  expire-hours: 24
+
+# 业务规则（可在 yml 里调，不用改代码）
+business:
+  # 信用分低于该值禁止新建预约
+  credit-block-threshold: 60
+  # 初始信用分
+  credit-initial-score: 100
+  # 一次爽约扣多少分
+  credit-noshow-deduct: 10
+  # 耗材低于该数量视为低库存
+  consumable-low-stock-default: 10
+
+logging:
+  level:
+    com.lab.reservation: INFO
+    root: INFO
