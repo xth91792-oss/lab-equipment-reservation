@@ -1,5 +1,6 @@
 package com.lab.reservation.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -23,8 +24,10 @@ public class BusinessDto {
         @NotNull(message = "设备 id 不能为空")
         private Long equipmentId;
         @NotNull(message = "开始时间不能为空")
+        @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private LocalDateTime startTime;
         @NotNull(message = "结束时间不能为空")
+        @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private LocalDateTime endTime;
         private String purpose;
     }
