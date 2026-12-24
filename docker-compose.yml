@@ -2,6 +2,9 @@ services:
   mysql:
     image: mysql:8.0
     container_name: lab-mysql
+    # 强制服务端用 utf8mb4，并忽略客户端声明的字符集：
+    # 否则初始化脚本里的中文会被当成 latin1 存进去，页面上就显示成乱码
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --skip-character-set-client-handshake
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-123456}
       MYSQL_DATABASE: lab_reservation
@@ -39,7 +42,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/lab_reservation?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      DB_URL: jdbc:mysql://mysql:3306/lab_reservation?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
       DB_USERNAME: root
       DB_PASSWORD: ${DB_PASSWORD:-123456}
       REDIS_HOST: redis
