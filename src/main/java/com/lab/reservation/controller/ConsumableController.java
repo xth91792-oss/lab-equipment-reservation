@@ -37,6 +37,12 @@ public class ConsumableController {
         return Result.ok(consumableService.create(req));
     }
 
+    @PostMapping("/{id}/restock")
+    public Result<Consumable> restock(@PathVariable Long id,
+                                      @Valid @RequestBody BusinessDto.ConsumableRestockRequest req) {
+        return Result.ok(consumableService.restock(id, req));
+    }
+
     @PostMapping("/issue")
     public Result<ConsumableRecord> issue(@Valid @RequestBody BusinessDto.ConsumableIssueRequest req) {
         return Result.ok(consumableService.issue(req));

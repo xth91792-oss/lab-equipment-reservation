@@ -238,9 +238,11 @@
       state.consumableCache = data.records;
       $('conList').innerHTML = data.records.length ? data.records.map(function (c) {
         var low = c.stock <= (c.lowThreshold == null ? 10 : c.lowThreshold);
+        var isTeacher = state.user && (state.user.role === 'TEACHER' || state.user.role === 'ADMIN');
+        var restockBtn = isTeacher ? '<button class="btn btn-sm" data-restock="' + c.id + '">补充</button>' : '';
         return '<div class="item"><div><div class="item-name">' + esc(c.name) + (low ? '<span class="badge amber">低库存</span>' : '') + '</div>' +
           '<div class="item-meta">' + esc(LABS[c.labId] || '') + ' · 单位：' + esc(c.unit || '') + ' · 库存：' + c.stock + ' · 低于 ' + (c.lowThreshold == null ? 10 : c.lowThreshold) + ' 提醒</div></div>' +
-          '<div class="item-actions"><button class="btn btn-sm btn-primary" data-issue="' + c.id + '">领用</button></div></div>';
+          '<div class="item-actions">' + restockBtn + '<button class="btn btn-sm btn-primary" data-issue="' + c.id + '">领用</button></div></div>';
       }).join('') : empty('没有符合条件的耗材。');
       var pages = Math.max(1, Math.ceil(data.total / data.size));
       $('conPageInfo').textContent = '第 ' + data.page + ' / ' + pages + ' 页，共 ' + data.total + ' 种';
@@ -389,6 +391,13 @@
         try { await api('/repairs/' + b.dataset.repairNext + '/handle', { method: 'POST', body: { status: b.dataset.nextStatus, assigneeId: state.user ? state.user.userId : null } }); toast('工单已更新', 'ok'); loadRepairs(); } catch (err) { toast(err.message, 'error'); }
       }
       if (b.dataset.issue) { $('issueConsumable').value = b.dataset.issue; showView('consumables'); }
+      if (b.dataset.restock) {
+        var qty = prompt('补充数量（' + (b.dataset.restockName || '该耗材') + '）：', '10');
+        if (qty === null) return;
+        var n = Number(qty);
+        if (!n || n < 1) { toast('请输入大于 0 的数量', 'error'); return; }
+        try { await api('/consumables/' + b.dataset.restock + '/restock', { method: 'POST', body: { quantity: n } }); toast('补充成功，库存已增加 ' + n, 'ok'); loadConsumables(); } catch (err) { toast(err.message, 'error'); }
+      }
     });
 
     // 耗材

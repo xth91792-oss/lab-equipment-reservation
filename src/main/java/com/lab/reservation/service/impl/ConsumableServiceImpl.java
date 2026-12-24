@@ -61,6 +61,24 @@ public class ConsumableServiceImpl implements ConsumableService {
         return c;
     }
 
+    @Override
+    public Consumable restock(Long id, BusinessDto.ConsumableRestockRequest req) {
+        if (!CurrentUser.isTeacherOrAdmin()) {
+            throw new BusinessException(403, "只有老师或管理员可以补充耗材");
+        }
+        Consumable c = consumableMapper.selectById(id);
+        if (c == null) {
+            throw new BusinessException(404, "耗材不存在");
+        }
+        int updated = consumableMapper.update(null, new LambdaUpdateWrapper<Consumable>()
+                .eq(Consumable::getId, id)
+                .setSql("stock = stock + " + req.getQuantity()));
+        if (updated == 0) {
+            throw new BusinessException("补充库存失败");
+        }
+        return consumableMapper.selectById(id);
+    }
+
     /**
      * 领用：防超发的关键在条件更新——
      * UPDATE consumables SET stock = stock - ? WHERE id = ? AND stock >= ?

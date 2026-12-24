@@ -53,6 +53,13 @@ public class BusinessDto {
     }
 
     @Data
+    public static class ConsumableRestockRequest {
+        @NotNull(message = "补充数量不能为空")
+        @Min(value = 1, message = "补充数量至少为 1")
+        private Integer quantity;
+    }
+
+    @Data
     public static class ConsumableIssueRequest {
         @NotNull(message = "耗材 id 不能为空")
         private Long consumableId;
