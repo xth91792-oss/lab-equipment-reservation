@@ -46,6 +46,14 @@
             <artifactId>mybatis-plus-boot-starter</artifactId>
             <version>${mybatis-plus.version}</version>
         </dependency>
+        <!-- mybatis-spring 必须显式升到 3.0.3：mybatis-plus-boot-starter 3.5.5 自带的是 2.1.2，
+             与 Spring Framework 6.1 不兼容，启动会报 Invalid value type for attribute 'factoryBeanObjectType'，
+             实测（2026-12-24 沙箱真机启动）换成 3.0.3 才能正常启动 -->
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis-spring</artifactId>
+            <version>3.0.3</version>
+        </dependency>
         <!-- MySQL 驱动 -->
         <dependency>
             <groupId>com.mysql</groupId>
