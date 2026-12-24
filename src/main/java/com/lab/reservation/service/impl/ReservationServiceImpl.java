@@ -22,7 +22,7 @@ import java.time.Duration;
 import java.util.UUID;
 
 /**
- * 预约核心逻辑。面试最常问的点就是防重复预约，这里用三层防护：
+ * 预约核心逻辑。防重复预约用三层防护：
  *
  *  1. Redis 分布式锁：SET lock:reservation:{equipmentId} NX EX 10s，
  *     同一设备同一时刻只有一个请求能进到 DB 查重，避免并发下两个请求都查到“无冲突”再同时插入。
