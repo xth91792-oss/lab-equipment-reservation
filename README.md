@@ -166,7 +166,7 @@ curl -X POST http://localhost:8080/api/repairs \
 
 ## 局限
 
-- 没有前端页面，只有一个 `src/main/resources/static/index.html` 简易说明页；接口用 curl / Postman / Apifox 测试。
+- 前端为 `src/main/resources/static/` 下的单页应用（`index.html` + `styles.css` + `app.js`，无构建步骤、无外部依赖），由 Spring Boot 直接托管，打开 `http://localhost:8080/` 即可使用。
 - 没有接入短信 / 邮件通知，审批结果需要调用方主动查询。
 - Redis 不可用时预约接口会报错（未做降级），生产应加降级或熔断。
 - 爽约判定依赖签到：如果学生用了设备但忘了签到，会被误判爽约；真实场景应接扫码签到或设备使用记录。

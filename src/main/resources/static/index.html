@@ -2,20 +2,240 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>实验室设备预约系统 - API 说明</title>
-<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.7}code{background:#f0f0f0;padding:2px 6px;border-radius:4px}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实验室设备预约系统</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<h1>高校实验室设备预约 + 耗材领用系统</h1>
-<p>这是一个纯后端项目，没有前端页面。请用 curl / Postman / Apifox 调用接口，完整说明见项目根目录 <code>README.md</code>。</p>
-<h2>快速开始</h2>
-<ol>
-<li>注册：<code>POST /api/auth/register</code></li>
-<li>登录：<code>POST /api/auth/login</code>，拿到 token</li>
-<li>请求头带上 <code>Authorization: Bearer &lt;token&gt;</code></li>
-<li>查设备：<code>GET /api/equipment</code>，预约：<code>POST /api/reservations</code></li>
-</ol>
-<h2>健康检查</h2>
-<p><code>GET /api/health</code> 返回 <code>{"code":200,"message":"ok","data":{"status":"UP"}}</code> 即服务已启动。</p>
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">实</span>
+      <div>
+        <div class="brand-title">实验室设备预约系统</div>
+        <div class="brand-sub">设备预约 · 耗材领用 · 维修工单</div>
+      </div>
+    </div>
+    <div class="user-chip">
+      <span id="userName">—</span>
+      <span id="userRole" class="role-tag"></span>
+      <span class="credit-mini">信用分 <b id="userCredit">—</b></span>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn">退出登录</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-view="dashboard" class="tab active">总览</button>
+    <button data-view="equipment" class="tab">设备</button>
+    <button data-view="reservations" class="tab">我的预约</button>
+    <button data-view="consumables" class="tab">耗材</button>
+    <button data-view="repairs" class="tab">维修</button>
+    <button data-view="credit" class="tab">信用分</button>
+  </nav>
+
+  <main class="container">
+    <!-- 总览 -->
+    <section id="view-dashboard" class="view">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">我的信用分</div><div class="stat-value" id="statCredit">—</div><div class="stat-hint" id="statCreditHint">低于 60 分无法新建预约</div></div>
+        <div class="stat-card"><div class="stat-label">我的预约</div><div class="stat-value" id="statRes">—</div><div class="stat-hint" id="statResHint">累计预约记录</div></div>
+        <div class="stat-card"><div class="stat-label">可用设备</div><div class="stat-value" id="statEquip">—</div><div class="stat-hint">共 <span id="statEquipTotal">—</span> 台设备</div></div>
+        <div class="stat-card warn"><div class="stat-label">低库存耗材</div><div class="stat-value" id="statLow">—</div><div class="stat-hint">需要及时补充</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">待审批预约 <span class="muted" id="pendingHint"></span></div>
+        <div id="dashboardPending"><p class="muted">加载中…</p></div>
+      </div>
+      <div class="card">
+        <div class="card-title">最近预约</div>
+        <div id="dashboardRecent"><p class="muted">加载中…</p></div>
+      </div>
+    </section>
+
+    <!-- 设备 -->
+    <section id="view-equipment" class="view hidden">
+      <div class="card">
+        <div class="toolbar">
+          <input id="eqKeyword" class="input" placeholder="搜索设备名称 / 型号…">
+          <select id="eqLab" class="input"><option value="">全部实验室</option></select>
+          <select id="eqType" class="input"><option value="">全部类型</option></select>
+          <select id="eqStatus" class="input">
+            <option value="">全部状态</option>
+            <option value="AVAILABLE">可用</option>
+            <option value="IN_USE">使用中</option>
+            <option value="MAINTENANCE">维修中</option>
+            <option value="SCRAPPED">报废</option>
+          </select>
+          <button class="btn btn-primary" id="eqSearchBtn">搜索</button>
+          <button class="btn" id="eqResetBtn">重置</button>
+          <button class="btn btn-primary" id="eqAddBtn" style="margin-left:auto">新增设备</button>
+        </div>
+        <div id="eqList"></div>
+        <div class="pager">
+          <button class="btn btn-sm" id="eqPrev">上一页</button>
+          <span id="eqPageInfo" class="muted"></span>
+          <button class="btn btn-sm" id="eqNext">下一页</button>
+        </div>
+      </div>
+      <div class="card hidden" id="eqAddCard">
+        <div class="card-title">新增设备</div>
+        <form id="eqAddForm" class="form-grid">
+          <label>实验室<select name="labId" class="input" id="eqAddLab"></select></label>
+          <label>设备名称<input name="name" class="input" required placeholder="如：数字示波器"></label>
+          <label>类型<input name="type" class="input" placeholder="如：示波器"></label>
+          <label>型号<input name="model" class="input" placeholder="如：DSO-X 3024T"></label>
+          <label>状态<select name="status" class="input"><option value="AVAILABLE">可用</option><option value="IN_USE">使用中</option><option value="MAINTENANCE">维修中</option><option value="SCRAPPED">报废</option></select></label>
+          <label class="span-2">描述<input name="description" class="input" placeholder="设备简介"></label>
+          <div class="span-2"><button class="btn btn-primary" type="submit">保存设备</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 预约 -->
+    <section id="view-reservations" class="view hidden">
+      <div class="card">
+        <div class="card-title">新建预约</div>
+        <form id="resForm" class="form-grid">
+          <label>设备<select name="equipmentId" class="input" id="resEquip" required></select></label>
+          <label>开始时间<input name="startTime" type="datetime-local" class="input" required></label>
+          <label>结束时间<input name="endTime" type="datetime-local" class="input" required></label>
+          <label>用途<input name="purpose" class="input" placeholder="如：课程设计打印模型"></label>
+          <div class="span-2"><button class="btn btn-primary" type="submit">提交预约</button>
+          <span class="muted">提交后需老师审批；同一设备同一时间段不能重复预约。</span></div>
+        </form>
+      </div>
+      <div class="card hidden" id="pendingCard">
+        <div class="card-title">待审批列表</div>
+        <div id="pendingList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">我的预约</div>
+        <div id="myResList"></div>
+        <div class="pager">
+          <button class="btn btn-sm" id="resPrev">上一页</button>
+          <span id="resPageInfo" class="muted"></span>
+          <button class="btn btn-sm" id="resNext">下一页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 耗材 -->
+    <section id="view-consumables" class="view hidden">
+      <div class="card">
+        <div class="card-title">领用耗材</div>
+        <form id="issueForm" class="form-grid">
+          <label>耗材<select name="consumableId" class="input" id="issueConsumable" required></select></label>
+          <label>数量<input name="quantity" type="number" min="1" value="1" class="input" required></label>
+          <label>用途<input name="purpose" class="input" placeholder="如：课程设计"></label>
+          <div><button class="btn btn-primary" type="submit">确认领用</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <input id="conKeyword" class="input" placeholder="搜索耗材名称…">
+          <button class="btn btn-primary" id="conSearchBtn">搜索</button>
+          <label class="check"><input type="checkbox" id="conLowOnly"> 只看低库存</label>
+        </div>
+        <div id="conList"></div>
+        <div class="pager">
+          <button class="btn btn-sm" id="conPrev">上一页</button>
+          <span id="conPageInfo" class="muted"></span>
+          <button class="btn btn-sm" id="conNext">下一页</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">我的领用记录</div>
+        <div id="conRecords"></div>
+      </div>
+    </section>
+
+    <!-- 维修 -->
+    <section id="view-repairs" class="view hidden">
+      <div class="card">
+        <div class="card-title">报修</div>
+        <form id="repairForm" class="form-grid">
+          <label>设备<select name="equipmentId" class="input" id="repairEquip" required></select></label>
+          <label class="span-2">故障描述<input name="faultDesc" class="input" required placeholder="如：激光头不出光"></label>
+          <div><button class="btn btn-primary" type="submit">提交报修</button>
+          <span class="muted">报修后设备自动置为维修中。</span></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <select id="repairStatus" class="input">
+            <option value="">全部状态</option>
+            <option value="REPORTED">已报修</option>
+            <option value="ASSIGNED">已指派</option>
+            <option value="REPAIRING">维修中</option>
+            <option value="COMPLETED">已修好</option>
+            <option value="ACCEPTED">已验收</option>
+          </select>
+          <button class="btn btn-primary" id="repairSearchBtn">筛选</button>
+        </div>
+        <div id="repairList"></div>
+        <div class="pager">
+          <button class="btn btn-sm" id="repairPrev">上一页</button>
+          <span id="repairPageInfo" class="muted"></span>
+          <button class="btn btn-sm" id="repairNext">下一页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 信用分 -->
+    <section id="view-credit" class="view hidden">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">我的信用分</div><div class="stat-value" id="creditScore">—</div><div class="stat-hint">初始 100 分，爽约扣 10 分，低于 60 分禁止新建预约</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">信用分变动记录</div>
+        <div id="creditRecords"></div>
+        <div class="pager">
+          <button class="btn btn-sm" id="creditPrev">上一页</button>
+          <span id="creditPageInfo" class="muted"></span>
+          <button class="btn btn-sm" id="creditNext">下一页</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 登录 / 注册 -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand"><span class="brand-mark">实</span></div>
+    <h1>实验室设备预约系统</h1>
+    <p class="muted">设备预约 · 耗材领用 · 维修工单 · 信用分管理</p>
+    <div class="notice">系统没有预置账号，请先注册一个账号再登录。</div>
+    <div class="auth-tabs">
+      <button id="tabLogin" class="auth-tab active">登录</button>
+      <button id="tabRegister" class="auth-tab">注册</button>
+    </div>
+    <form id="loginForm" class="auth-form">
+      <label>账号<input name="username" class="input" required placeholder="注册时填写的账号"></label>
+      <label>密码<input name="password" type="password" class="input" required placeholder="密码"></label>
+      <button class="btn btn-primary btn-block" type="submit">登录</button>
+    </form>
+    <form id="registerForm" class="auth-form hidden">
+      <label>账号<input name="username" class="input" required minlength="3" maxlength="50" placeholder="3–50 个字符"></label>
+      <label>密码<input name="password" type="password" class="input" required minlength="6" maxlength="32" placeholder="6–32 个字符"></label>
+      <label>姓名<input name="realName" class="input" required placeholder="真实姓名"></label>
+      <label>角色<select name="role" class="input"><option value="STUDENT">学生</option><option value="TEACHER">老师</option></select></label>
+      <label>学院<input name="college" class="input" placeholder="如：计算机学院"></label>
+      <label>手机号<input name="phone" class="input" placeholder="选填"></label>
+      <button class="btn btn-primary btn-block" type="submit">注册并登录</button>
+    </form>
+  </div>
+</div>
+
+<!-- 设备详情弹窗 -->
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><span id="modalTitle">设备详情</span><button class="btn btn-ghost btn-sm" id="modalClose">关闭</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
 </body>
 </html>
